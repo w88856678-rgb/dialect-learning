@@ -1233,3 +1233,12 @@ textarea {
 }
 .submission-panel textarea { max-width: 100%; width: 100%; }
 .button:disabled { opacity: .55; cursor: not-allowed; }
+
+.revision {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.revision summary {cursor:pointer;font-weight:600}
+.revision blockquote {white-space:pre-wrap; font-size:inherit}

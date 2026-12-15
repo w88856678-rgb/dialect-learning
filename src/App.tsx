@@ -45,6 +45,7 @@ function App() {
   const [published, setPublished] = useState(false);
   const [story, setStory] = useState("");
   const [answer, setAnswer] = useState("");
+  const [draftBeforeReview, setDraftBeforeReview] = useState("");
   const [review, setReview] = useState("");
   function replaceStory(value: string) {
     if (story === value) return;
@@ -56,7 +57,7 @@ function App() {
   const math = task.subject === "数学";
   const demo = topicFor(task.subject).story;
   function resetPractice() {
-    setStory(""); setAnswer(""); setAnalysis(undefined); setReview("");
+    setDraftBeforeReview(""); setStory(""); setAnswer(""); setAnalysis(undefined); setReview("");
   }
   const [analysis, setAnalysis] = useState<SubmissionAnalysis>();
 
@@ -172,6 +173,12 @@ function App() {
             <div className="student-grid">
               <div className="story-source"><strong>回答</strong>
                 <blockquote>{answer || "还没有回答"}</blockquote>
+                {draftBeforeReview && draftBeforeReview!==answer && (
+                  <details className="revision">
+                    <summary>对照上次复核的回答</summary>
+                    <blockquote>{draftBeforeReview}</blockquote>
+                  </details>
+                )}
                 <p>{analysis?.strengths.join("、") || "暂无自动提示"}</p>
                 <ul>{task.rubric.map(x=><li key={x}>{x}</li>)}</ul>
               </div>
@@ -179,7 +186,10 @@ function App() {
                 <label htmlFor="review">教师建议</label><textarea id="review" value={review} maxLength={500}
                   onChange={e=>setReview(e.target.value)} />
                 <div className="submission-actions">
-                <button className="button primary" onClick={()=>setRole("student")}>返回修改</button>
+                <button className="button primary" onClick={()=>{
+                  if(answer.trim() && review.trim())setDraftBeforeReview(answer);
+                  setRole("student");
+                }}>返回修改</button>
                 <button className="button secondary" onClick={()=>{resetPractice();setRole("family")}}>清空本轮练习</button>
                 </div>
               </div>

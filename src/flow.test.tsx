@@ -30,3 +30,17 @@ it('keeps teacher notes when reselecting the same example or cancelling a story 
  expect(screen.getByText(/描述沿途风景/)).toBeTruthy();
  expect(screen.getByDisplayValue('沿河散步。')).toBeTruthy();
 });
+
+it('shows the previous answer only after review and clears it when a new round starts',()=>{
+ render(<App/>); go('孩子共学');
+ const edit=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+ edit('我的回答','第一版。');go('教学反馈');edit('教师建议','补全。');go('返回修改');
+ edit('我的回答','第二版。');go('教学反馈');
+ go('对照上次复核的回答');
+ expect(screen.getByText('第一版。')).toBeTruthy();
+ expect(screen.getByText('第二版。')).toBeTruthy();
+ go('清空本轮练习');go('教学反馈');
+ expect(screen.queryByText('第一版。')).toBeNull();
+ expect(screen.queryByText('第二版。')).toBeNull();
+ expect(screen.queryByDisplayValue('补全。')).toBeNull();
+});
