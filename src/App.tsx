@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { topics, topicFor } from "./lessons";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,8 +18,6 @@ import {
 import {
   analyzeSubmission,
   generateTask,
-  sampleStory,
-  sampleSubmission,
   sampleTask,
   type LearningTask,
   type Role,
@@ -49,7 +48,7 @@ function App() {
   const [review, setReview] = useState("");
   const storyReady = Boolean(story.trim());
   const math = task.subject === "数学";
-  const demo = math ? "外婆量了长方形桌面。长是 80 厘米，宽是 50 厘米。" : sampleStory;
+  const demo = topicFor(task.subject).story;
   function resetPractice() {
     setStory(""); setAnswer(""); setAnalysis(undefined); setReview("");
   }
@@ -142,7 +141,7 @@ function App() {
                   onChange={e=>{setAnswer(e.target.value);setAnalysis(undefined)}}/>
                 <div className="submission-actions">
                   {(!storyReady || story === demo) && <button className="button secondary"
-                    onClick={()=>{setAnswer(math ? "长 80 厘米，宽 50 厘米。面积是 80 × 50 = 4000 平方厘米。" : sampleSubmission);setAnalysis(undefined)}}>填写示例</button>}
+                    onClick={()=>{setAnswer(topicFor(task.subject).answer);setAnalysis(undefined)}}>填写示例</button>}
                   <button className="button primary" disabled={!answer.trim()}
                     onClick={()=>setAnalysis(analyzeSubmission(answer,task.subject))}>按量规检查</button>
                 </div>
@@ -212,7 +211,8 @@ function TeacherStudio({
 }) {
   const [subject, setSubject] = useState(task.subject);
   const [grade, setGrade] = useState(task.grade);
-  const [objective, setObjective] = useState(task.objective);
+  const [objectives, setObjectives] = useState<Record<string,string>>({[task.subject]:task.objective});
+  const objective=objectives[subject] ?? topicFor(subject).objective;
   const [generated, setGenerated] = useState(true);
   const [loading, setLoading] = useState(false);
 
@@ -254,14 +254,13 @@ function TeacherStudio({
             <label>
               学科
               <select value={subject} onChange={(event) => setSubject(event.target.value)}>
-                <option>语文</option>
-                <option>数学</option>
+                {topics.map(topic=><option key={topic.subject}>{topic.subject}</option>)}
               </select>
             </label>
           </div>
           <label>
             今天的学习目标
-            <textarea value={objective} onChange={(event) => setObjective(event.target.value)} />
+            <textarea value={objective} onChange={(event) => setObjectives({...objectives, [subject]:event.target.value})} />
           </label>
           <button className="button primary" type="submit" disabled={loading}>
             <Sparkle weight="fill" />
@@ -274,7 +273,7 @@ function TeacherStudio({
           <div className="preview-top">
             <div>
               <small>今晚的祖孙共学卡</small>
-              <h2>{task.grade}{task.subject}</h2>
+              <h2>{task.grade}{task.subject}</h2><p>{task.objective}</p>
             </div>
             <span className="duration">约 10 分钟</span>
           </div>

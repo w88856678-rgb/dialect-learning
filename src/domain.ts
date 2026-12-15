@@ -16,46 +16,15 @@ export type SubmissionAnalysis = {
   evidence: string[];
 };
 
-export const sampleTask: LearningTask = {
-  subject: "语文",
-  grade: "三年级",
-  objective: "通过动作和语言描写，把一个人物讲得具体、生动。",
-  elderPrompt:
-    "请给孩子讲讲，您小时候第一次独自去赶集的经历。说方言也可以，不用教孩子写作文。",
-  childPrompt:
-    "听完故事后，用三句话复述。至少说出一个动作，再说出一句人物当时讲过的话。",
-  rubric: ["说清人物和事件", "包含一个动作", "引用一句人物原话"],
-};
-
-export const sampleStory =
-  "我十岁那年，天还没亮就背着竹筐走了十里山路去赶集。走到桥边，我发现装鸡蛋的小篮子破了，就蹲下来用稻草重新绑好。我当时对自己说：“莫慌，慢慢来，总能走到的。”";
-
-export const sampleSubmission =
-  "奶奶十岁时第一次一个人去赶集。她背着竹筐走了十里山路，发现篮子破了就蹲下来用稻草绑好。奶奶对自己说，莫慌，慢慢来，总能走到的。";
+import { topicFor } from "./lessons";
 
 export function generateTask(objective: string, subject: string, grade: string): LearningTask {
-  const normalized = objective.trim() || sampleTask.objective;
-
-  if (subject === "数学") {
-    return {
-      subject,
-      grade,
-      objective: normalized,
-      elderPrompt:
-        "请带孩子找一块菜地或一张桌子，用脚步、手掌等身边的工具量一量长和宽。",
-      childPrompt:
-        "记录每一步大约多长，估算物体的长、宽和面积，再用文字讲清计算过程。",
-      rubric: ["选择合适的测量单位", "记录长和宽", "说清计算过程"],
-    };
-  }
-
-  return {
-    ...sampleTask,
-    subject,
-    grade,
-    objective: normalized,
-  };
+  const topic=topicFor(subject);
+  return {subject, grade, objective:objective.trim() || topic.objective,
+    elderPrompt:topic.elderPrompt, childPrompt:topic.childPrompt, rubric:[...topic.rubric]};
 }
+
+export const sampleTask=generateTask("", "语文", "三年级");
 
 export function analyzeSubmission(text: string, subject = "语文"): SubmissionAnalysis {
   if (subject === "数学") {
