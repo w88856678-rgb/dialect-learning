@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { topics, topicFor } from "./lessons";
 import {
   ArrowLeft,
@@ -63,10 +63,23 @@ function App() {
 
   const currentIndex = roleOrder.indexOf(role);
 
+  const section = useRef<HTMLElement>(null);
+  const previous = useRef(role);
+  useEffect(()=>{
+    if(previous.current===role) return;
+    previous.current=role;
+    const heading = section.current?.querySelector("h1");
+    if (heading) {
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      if(typeof heading.scrollIntoView==="function")heading.scrollIntoView({block:"nearest"});
+    }
+  },[role]);
+
   function move(direction: -1 | 1) {
     const next = roleOrder[Math.max(0, Math.min(roleOrder.length - 1, currentIndex + direction))];
     setRole(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
   }
 
   return (
@@ -92,6 +105,7 @@ function App() {
           return (
             <button
               className={role === item.id ? "role-item active" : "role-item"}
+              aria-current={role===item.id?"step":undefined}
               onClick={() => setRole(item.id)}
               key={item.id}
             >
@@ -107,7 +121,7 @@ function App() {
         })}
       </nav>
 
-      <main>
+      <main ref={section}>
         {role === "teacher" && (
           <TeacherStudio
             task={task}

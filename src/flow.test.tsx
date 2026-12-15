@@ -44,3 +44,10 @@ it('shows the previous answer only after review and clears it when a new round s
  expect(screen.queryByText('第二版。')).toBeNull();
  expect(screen.queryByDisplayValue('补全。')).toBeNull();
 });
+it('moves focus to the heading and marks exactly one current step after navigation',()=>{
+ render(<App/>);go('祖辈讲述');
+ expect(document.activeElement).toBe(screen.getByRole('heading',{level:1}));
+ expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+ go('下一步');
+ expect(screen.getByRole('button',{current:'step'}).textContent).toContain('孩子共学');
+});
