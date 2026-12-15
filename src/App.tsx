@@ -46,6 +46,12 @@ function App() {
   const [story, setStory] = useState("");
   const [answer, setAnswer] = useState("");
   const [review, setReview] = useState("");
+  function replaceStory(value: string) {
+    if (story === value) return;
+    if ((answer || review) && !window.confirm("修改故事将重置基于原文的回答和评语，是否继续？")) return;
+    resetPractice();
+    setStory(value);
+  }
   const storyReady = Boolean(story.trim());
   const math = task.subject === "数学";
   const demo = topicFor(task.subject).story;
@@ -122,9 +128,9 @@ function App() {
             <div className="submission-panel">
               <label htmlFor="family">只填虚构内容，切换角色时保留在当前页面</label>
               <textarea id="family" value={story} maxLength={2000}
-                onChange={e=>{resetPractice();setStory(e.target.value)}} />
+                onChange={e=>{replaceStory(e.target.value)}} />
               <div className="submission-actions">
-                <button className="button secondary" onClick={()=>{resetPractice();setStory(demo)}}>使用虚构示例</button>
+                <button className="button secondary" onClick={()=>{replaceStory(demo)}}>使用虚构示例</button>
                 <button className="button primary" disabled={!storyReady} onClick={()=>setRole("student")}>交给孩子</button>
               </div>
             </div>
@@ -144,7 +150,9 @@ function App() {
                   onChange={e=>{setAnswer(e.target.value);setAnalysis(undefined)}}/>
                 <div className="submission-actions">
                   {(!storyReady || story === demo) && <button className="button secondary"
-                    onClick={()=>{setAnswer(topicFor(task.subject).answer);setAnalysis(undefined)}}>填写示例</button>}
+                    onClick={()=>{const sample=topicFor(task.subject).answer;
+                      if(answer && answer!==sample && !window.confirm("用示例替换当前回答？")) return;
+                      setAnswer(sample);setAnalysis(undefined)}}>填写示例</button>}
                   <button className="button primary" disabled={!answer.trim()}
                     onClick={()=>setAnalysis(analyzeSubmission(answer,task.subject))}>按量规检查</button>
                 </div>

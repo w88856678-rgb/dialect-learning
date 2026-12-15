@@ -17,3 +17,16 @@ it('prevents publishing a stale subject and leaves the current answer intact on 
  go('更新共学任务');go("孩子共学");
  expect((screen.getByLabelText("我的回答") as HTMLTextAreaElement).value).toBe(original);
 });
+
+it('keeps teacher notes when reselecting the same example or cancelling a story change',()=>{
+ render(<App/>);go('祖辈讲述');go('使用虚构示例');go('交给孩子');
+ fireEvent.change(screen.getByLabelText('我的回答'),{target:{value:'沿河散步。'}});
+ go('教学反馈');
+ fireEvent.change(screen.getByLabelText('教师建议'),{target:{value:'描述沿途风景。'}});
+ go('祖辈讲述');go('使用虚构示例');
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false);
+ fireEvent.change(document.getElementById('family')!,{target:{value:'不同的故事'}});
+ expect(confirm).toHaveBeenCalledOnce();go('交给孩子');
+ expect(screen.getByText(/描述沿途风景/)).toBeTruthy();
+ expect(screen.getByDisplayValue('沿河散步。')).toBeTruthy();
+});
