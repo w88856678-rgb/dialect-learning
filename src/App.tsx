@@ -105,7 +105,10 @@ function App() {
           <TeacherStudio
             task={task}
             published={published}
-            onTask={(next) => { setTask(next); resetPractice(); setPublished(false); }}
+            onTask={(next) => {
+              if ((story || answer || review) && !window.confirm("切换任务将清空本轮讲述、回答和评语，继续吗？")) return;
+              setTask(next); resetPractice(); setPublished(false);
+            }}
             onPublished={() => {
               setPublished(true);
               setRole("family");
@@ -213,17 +216,11 @@ function TeacherStudio({
   const [grade, setGrade] = useState(task.grade);
   const [objectives, setObjectives] = useState<Record<string,string>>({[task.subject]:task.objective});
   const objective=objectives[subject] ?? topicFor(subject).objective;
-  const [generated, setGenerated] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const candidate=generateTask(objective,subject,grade);
+  const changed=task.subject!==subject || task.grade!==grade || task.objective!==candidate.objective;
 
   function createTask() {
-    setLoading(true);
-    setGenerated(false);
-    window.setTimeout(() => {
-      onTask(generateTask(objective, subject, grade));
-      setLoading(false);
-      setGenerated(true);
-    }, 650);
+    if (changed) onTask(candidate);
   }
 
   return (
@@ -262,14 +259,14 @@ function TeacherStudio({
             今天的学习目标
             <textarea value={objective} onChange={(event) => setObjectives({...objectives, [subject]:event.target.value})} />
           </label>
-          <button className="button primary" type="submit" disabled={loading}>
+          <button className="button primary" type="submit" disabled={!changed}>
             <Sparkle weight="fill" />
-            {loading ? "正在生成共学任务" : "生成共学任务"}
+            {changed ? "更新共学任务" : "当前任务已就绪"}
           </button>
-          <p className="helper">任务使用本地示例，确认后在同一页面切换角色。</p>
+          <p className="helper">{changed ? "请先更新任务，再进入家庭环节。取消更新将保留原练习。" : "任务已就绪，可在同一页面切换角色。"}</p>
         </form>
 
-        <div className={generated ? "task-preview visible" : "task-preview"}>
+        <div className="task-preview visible" aria-live="polite">
           <div className="preview-top">
             <div>
               <small>今晚的祖孙共学卡</small>
@@ -294,7 +291,7 @@ function TeacherStudio({
           <div className="rubric">
             {task.rubric.map((item) => <span key={item}><Check />{item}</span>)}
           </div>
-          <button className="button primary wide" onClick={onPublished}>
+          <button className="button primary wide" disabled={changed} onClick={onPublished}>
             {published ? "返回家庭环节" : "确认并进入家庭环节"}
             <ArrowRight />
           </button>
