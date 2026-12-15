@@ -28,15 +28,19 @@ export const sampleTask=generateTask("", "语文", "三年级");
 
 export function analyzeSubmission(text: string, subject = "语文"): SubmissionAnalysis {
   if (subject === "数学") {
+    const clean = text.normalize("NFKC").replace(/\s+/g,"");
+    const number = "(?:[0-9]+(?:[.][0-9]+)?|[零〇一二两三四五六七八九十百千万半]+)";
+    const unit = "(?:毫米|厘米|分米|米|公分|步|掌|拃|cm|mm|dm|m)";
+    const hasSize = (axis:string) => new RegExp(axis+"(?:约|为|是|有|大约|等于|=|度)*"+number,"i").test(clean);
     const tests: Array<[boolean, string]> = [
-      [/(厘米|米|毫米|公分|步|手掌|cm|mm)/i.test(text), "写出测量单位"],
-      [text.includes("长") && text.includes("宽"), "说明长和宽"],
-      [/(面积|乘|×|\*)/.test(text) && /[0-9一二三四五六七八九十]/.test(text), "写出面积计算过程"],
+      [new RegExp(number+unit,"i").test(clean), "写出测量单位"],
+      [hasSize("长") && hasSize("宽"), "说明长和宽"],
+      [new RegExp(number+"(?:"+unit+")?(?:乘以|乘|×|[x*])"+number+"|长(?:乘以|乘|×|[x*])宽","i").test(clean), "写出面积计算过程"],
     ];
     const strengths = tests.filter(([ok])=>ok).map(([,name])=>name);
     const next = tests.find(([ok])=>!ok);
     return {score:strengths.length, strengths, evidence:[],
-      nextStep:next ? "试着补充这一项。"+next[1] : "请老师复核实际数值、运算和面积单位。"};
+      nextStep:next ? "下一步请"+next[1]+"。" : "请老师复核实际数值、运算和面积单位。"};
   }
   const normalized = text.trim();
   const actionWords = ["背", "走", "蹲", "绑", "跑", "拿", "推", "抬", "挑"];

@@ -46,3 +46,14 @@ describe("课题模板",()=>{
     expect(()=>generateTask("","未知","三年级")).toThrow();
   });
 });
+
+describe('测量表达',()=>{
+ it('不把普通名词或无计算过程的面积描述当成完整测量',()=>{
+   const r=analyzeSubmission('大米的袋子有长有宽，面积是 5。','数学');
+   expect(r.score).toBe(0);
+ });
+ it('支持全角字符、小数和带单位的算式',()=>{
+  expect(analyzeSubmission('长为 ３.５ cm，宽 ２ cm，面积是 3.5cm × 2cm。','数学').score).toBe(3);
+  expect(analyzeSubmission('长三步，宽两步，三乘以二。','数学').score).toBe(3);
+ });
+});
