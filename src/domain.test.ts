@@ -57,3 +57,13 @@ describe('测量表达',()=>{
   expect(analyzeSubmission('长三步，宽两步，三乘以二。','数学').score).toBe(3);
  });
 });
+
+describe('复述证据',()=>{
+ it('空引号、大量标点和普通词语不会算作引语与情节',()=>{
+  expect(analyzeSubmission('传说中的问号“”'+'。'.repeat(46)).score).toBe(0);
+ });
+ it('同时识别成对的引语和无引号转述，但采用不同反馈',()=>{
+  expect(analyzeSubmission('他写下「等一等」').strengths).toContain('保留了人物原话');
+  expect(analyzeSubmission('他说，等一等。').strengths).toContain('出现了转述线索');
+ });
+});

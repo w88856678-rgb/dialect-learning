@@ -45,10 +45,13 @@ export function analyzeSubmission(text: string, subject = "语文"): SubmissionA
   const normalized = text.trim();
   const actionWords = ["背", "走", "蹲", "绑", "跑", "拿", "推", "抬", "挑"];
   const hasAction = actionWords.some((word) => normalized.includes(word));
-  const hasQuote =
-    /[“”"'「」]/.test(normalized) ||
-    ["说", "喊", "问", "告诉"].some((word) => normalized.includes(word));
-  const hasEvent = normalized.length >= 35;
+  const directSpeech = /“[^”\n]+”|「[^」\n]+」|"[^"\n]+"|‘[^’\n]+’/u.test(normalized);
+  const reportedSpeech = /(?:说|喊|问|告诉)[，,:：]\s*[^，。！？\s]/u.test(normalized);
+  const hasQuote = directSpeech || reportedSpeech;
+  const words = Array.from(normalized.replace(/[\p{P}\p{S}\s]/gu, "")).length;
+  // Retain the 35-character exercise target, counting at most one punctuation
+  // mark per four characters so repeated punctuation cannot dominate the score.
+  const hasEvent = Math.min(Array.from(normalized).length, words + Math.floor(words / 4)) >= 35;
   const score = [hasEvent, hasAction, hasQuote].filter(Boolean).length;
 
   const strengths: string[] = [];
@@ -63,13 +66,13 @@ export function analyzeSubmission(text: string, subject = "语文"): SubmissionA
     evidence.push("出现了动作提示词");
   }
   if (hasQuote) {
-    strengths.push("保留了人物原话");
+    strengths.push(directSpeech ? "保留了人物原话" : "出现了转述线索");
     evidence.push("出现了引语标记或说话提示词");
   }
 
   let nextStep = "已经完成今天的挑战，可以试着补充当时的天气或心情。";
   if (!hasAction) nextStep = "再补一个人物动作，例如走、拿、蹲或抬。";
-  else if (!hasQuote) nextStep = "再补一句人物当时说过的话，就完成今天的挑战了。";
+  else if (!hasQuote) nextStep = "再补一句人物当时说过的话，并用引号标明。";
   else if (!hasEvent) nextStep = "再说清楚这件事发生在什么时候、最后怎样了。";
 
   return { score, strengths, nextStep, evidence };
