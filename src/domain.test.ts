@@ -67,3 +67,23 @@ describe('复述证据',()=>{
   expect(analyzeSubmission('他说，等一等。').strengths).toContain('出现了转述线索');
  });
 });
+
+describe('文字线索的边界', () => {
+  it('引号中仅有空格、符号或停顿时仍需补充内容', () => {
+    for (const text of ['他说：“  ”', '“！！！”', '他说，……', '「  」', '""', '她问：']) {
+      expect(analyzeSubmission(text).score).toBe(0);
+    }
+    expect(analyzeSubmission('她问：“到了吗？”').strengths).toContain('保留了人物原话');
+    expect(analyzeSubmission('他说，  雨停了。').strengths).toContain('出现了转述线索');
+    expect(analyzeSubmission('她喊：「3！」').strengths).toContain('保留了人物原话');
+  });
+
+  it('区分长度单位和其他单词的开头，同时支持紧贴乘号的长度', () => {
+    for (const text of ['长3min，宽2ml，3×2', '4minutes', '1month', '2mmol']) {
+      expect(analyzeSubmission(text, '数学').strengths).not.toContain('写出测量单位');
+    }
+    for (const text of ['长3cm，宽2cm，面积3cmx2cm', '长3宽2，3mX2', '长３米，宽２米，３×２']) {
+      expect(analyzeSubmission(text, '数学').score).toBe(3);
+    }
+  });
+});

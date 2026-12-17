@@ -33,7 +33,8 @@ export function analyzeSubmission(text: string, subject = "语文"): SubmissionA
     const unit = "(?:毫米|厘米|分米|米|公分|步|掌|拃|cm|mm|dm|m)";
     const hasSize = (axis:string) => new RegExp(axis+"(?:约|为|是|有|大约|等于|=|度)*"+number,"i").test(clean);
     const tests: Array<[boolean, string]> = [
-      [new RegExp(number+unit,"i").test(clean), "写出测量单位"],
+      // A length abbreviation may precede a multiplication sign, but not a word such as "min".
+      [new RegExp(number+unit+"(?=$|[^a-z]|x"+number+")","i").test(clean), "写出测量单位"],
       [hasSize("长") && hasSize("宽"), "说明长和宽"],
       [new RegExp(number+"(?:"+unit+")?(?:乘以|乘|×|[x*])"+number+"|长(?:乘以|乘|×|[x*])宽","i").test(clean), "写出面积计算过程"],
     ];
@@ -45,8 +46,9 @@ export function analyzeSubmission(text: string, subject = "语文"): SubmissionA
   const normalized = text.trim();
   const actionWords = ["背", "走", "蹲", "绑", "跑", "拿", "推", "抬", "挑"];
   const hasAction = actionWords.some((word) => normalized.includes(word));
-  const directSpeech = /“[^”\n]+”|「[^」\n]+」|"[^"\n]+"|‘[^’\n]+’/u.test(normalized);
-  const reportedSpeech = /(?:说|喊|问|告诉)[，,:：]\s*[^，。！？\s]/u.test(normalized);
+  const quotes = normalized.match(/“[^”\n]+”|「[^」\n]+」|"[^"\n]+"|‘[^’\n]+’/gu) ?? [];
+  const directSpeech = quotes.some(quote => /[\p{L}\p{N}]/u.test(quote));
+  const reportedSpeech = /(?:说|喊|问|告诉)[，,:：]\s*[\p{L}\p{N}]/u.test(normalized);
   const hasQuote = directSpeech || reportedSpeech;
   const words = Array.from(normalized.replace(/[\p{P}\p{S}\s]/gu, "")).length;
   // Retain the 35-character exercise target, counting at most one punctuation
