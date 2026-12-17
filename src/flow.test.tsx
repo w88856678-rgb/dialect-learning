@@ -39,6 +39,13 @@ it('shows the previous answer only after review and clears it when a new round s
  go('对照上次复核的回答');
  expect(screen.getByText('第一版。')).toBeTruthy();
  expect(screen.getByText('第二版。')).toBeTruthy();
+ const clear = vi.spyOn(window,'confirm').mockReturnValue(false);
+ go('清空本轮练习');
+ expect(clear).toHaveBeenCalledOnce();
+ expect(screen.getByText('第一版。')).toBeTruthy();
+ expect(screen.getByText('第二版。')).toBeTruthy();
+ expect(screen.getByDisplayValue('补全。')).toBeTruthy();
+ clear.mockReturnValue(true);
  go('清空本轮练习');go('教学反馈');
  expect(screen.queryByText('第一版。')).toBeNull();
  expect(screen.queryByText('第二版。')).toBeNull();
@@ -73,4 +80,44 @@ it('confirmed subject changes remove the previous story, revision and teacher no
    if(initial)Object.defineProperty(navigator,'mediaDevices',initial);
    else Reflect.deleteProperty(navigator,'mediaDevices');
  }
+});
+
+
+it('keeps subject drafts across role switches without publishing them', () => {
+  render(<App/>);
+  const goal = () => screen.getByLabelText('今天的学习目标') as HTMLTextAreaElement;
+  const edit = (input: HTMLElement, value: string) => fireEvent.change(input, {target:{value}});
+  edit(goal(), '用动作描写河岸。');
+  edit(screen.getByLabelText('年级'), '四年级');
+  edit(screen.getByLabelText('学科'), '数学');
+  edit(goal(), '量出纸片的宽度。');
+  go('祖辈讲述');
+  expect(screen.getByRole('heading', {level:1}).textContent).not.toContain('桌子');
+  go('教师备课');
+  expect((screen.getByLabelText('年级') as HTMLSelectElement).value).toBe('四年级');
+  expect((screen.getByLabelText('学科') as HTMLSelectElement).value).toBe('数学');
+  expect(goal().value).toBe('量出纸片的宽度。');
+  edit(screen.getByLabelText('学科'), '语文');
+  expect(goal().value).toBe('用动作描写河岸。');
+  go('更新共学任务');
+  expect(document.querySelector('.preview-top p')?.textContent).toBe('用动作描写河岸。');
+});
+
+it('protects a reviewed version even when the visible draft and feedback are empty', () => {
+  render(<App/>);
+  go('孩子共学');
+  const edit = (label:string, value:string) => fireEvent.change(screen.getByLabelText(label), {target:{value}});
+  edit('我的回答', '一张纸船。');
+  go('教学反馈');
+  edit('教师建议', '写出河水的颜色。');
+  go('返回修改');
+  edit('我的回答', '');
+  go('教学反馈');
+  edit('教师建议', '');
+  const prompt = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  go('祖辈讲述');
+  go('使用虚构示例');
+  expect(prompt).toHaveBeenCalledOnce();
+  go('教学反馈');
+  expect(screen.getByText('一张纸船。')).toBeTruthy();
 });

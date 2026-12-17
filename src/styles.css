@@ -1242,3 +1242,13 @@ textarea {
 }
 .revision summary {cursor:pointer;font-weight:600}
 .revision blockquote {white-space:pre-wrap; font-size:inherit}
+
+.teacher-grid > *,
+.preview-top > div {
+  min-width: 0;
+}
+
+.preview-top p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

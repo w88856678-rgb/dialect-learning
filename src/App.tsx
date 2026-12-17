@@ -39,17 +39,34 @@ const roleMeta: Array<{
 
 const roleOrder: Role[] = ["teacher", "family", "student", "insights"];
 
+function useLessonDraft(initial: LearningTask) {
+  const [subject, setSubject] = useState(initial.subject);
+  const [grade, setGrade] = useState(initial.grade);
+  const [objectives, setObjectives] = useState<Record<string, string>>({
+    [initial.subject]: initial.objective,
+  });
+  return { subject, setSubject, grade, setGrade, objectives, setObjectives };
+}
+
 function App() {
   const [role, setRole] = useState<Role>("teacher");
   const [task, setTask] = useState<LearningTask>(sampleTask);
+  const draft = useLessonDraft(sampleTask);
   const [published, setPublished] = useState(false);
   const [story, setStory] = useState("");
   const [answer, setAnswer] = useState("");
   const [draftBeforeReview, setDraftBeforeReview] = useState("");
   const [review, setReview] = useState("");
+  const hasFeedback = Boolean(answer || review || draftBeforeReview);
+  const hasPractice = Boolean(story || hasFeedback);
+  function clearPractice() {
+    if (hasPractice && !window.confirm("清空本轮讲述、回答、上次复核版本和教师建议？清空后无法恢复。")) return;
+    resetPractice();
+    setRole("family");
+  }
   function replaceStory(value: string) {
     if (story === value) return;
-    if ((answer || review) && !window.confirm("修改故事将重置基于原文的回答和评语，是否继续？")) return;
+    if (hasFeedback && !window.confirm("修改故事将重置基于原文的回答和评语，是否继续？")) return;
     resetPractice();
     setStory(value);
   }
@@ -124,10 +141,11 @@ function App() {
       <main ref={section}>
         {role === "teacher" && (
           <TeacherStudio
+            draft={draft}
             task={task}
             published={published}
             onTask={(next) => {
-              if ((story || answer || review) && !window.confirm("切换任务将清空本轮讲述、回答和评语，继续吗？")) return;
+              if (hasPractice && !window.confirm("切换任务将清空本轮讲述、回答和评语，继续吗？")) return;
               setTask(next); resetPractice(); setPublished(false);
             }}
             onPublished={() => {
@@ -204,7 +222,7 @@ function App() {
                   if(answer.trim() && review.trim())setDraftBeforeReview(answer);
                   setRole("student");
                 }}>返回修改</button>
-                <button className="button secondary" onClick={()=>{resetPractice();setRole("family")}}>清空本轮练习</button>
+                <button className="button secondary" onClick={clearPractice}>清空本轮练习</button>
                 </div>
               </div>
             </div>
@@ -234,19 +252,19 @@ function App() {
 }
 
 function TeacherStudio({
+  draft,
   task,
   published,
   onTask,
   onPublished,
 }: {
+  draft: ReturnType<typeof useLessonDraft>;
   task: LearningTask;
   published: boolean;
   onTask: (task: LearningTask) => void;
   onPublished: () => void;
 }) {
-  const [subject, setSubject] = useState(task.subject);
-  const [grade, setGrade] = useState(task.grade);
-  const [objectives, setObjectives] = useState<Record<string,string>>({[task.subject]:task.objective});
+  const { subject, setSubject, grade, setGrade, objectives, setObjectives } = draft;
   const objective=objectives[subject] ?? topicFor(subject).objective;
   const candidate=generateTask(objective,subject,grade);
   const changed=task.subject!==subject || task.grade!==grade || task.objective!==candidate.objective;
@@ -295,7 +313,7 @@ function TeacherStudio({
             <Sparkle weight="fill" />
             {changed ? "更新共学任务" : "当前任务已就绪"}
           </button>
-          <p className="helper">{changed ? "请先更新任务，再进入家庭环节。取消更新将保留原练习。" : "任务已就绪，可在同一页面切换角色。"}</p>
+          <p className="helper">{changed ? "备课草稿留在本页，更新任务后其他角色才能看到改动。" : "任务已就绪，可在同一页面切换角色。"}</p>
         </form>
 
         <div className="task-preview visible" aria-live="polite">
